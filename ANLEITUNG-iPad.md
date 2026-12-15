@@ -21,5 +21,5 @@ dann können alle sie über Safari auf den Home-Bildschirm legen – mit eigenem
   Zum Übertragen: auf dem Startbildschirm das Ordner-Symbol → „Sichern“ / „Laden“.
 - **Exportieren:** „Teilen“ öffnet das iPad-Teilen-Menü (Fotos, Dateien, AirDrop, WhatsApp …).
 - Updates: Wenn du eine neue `index.html` hochlädst, bekommen alle die neue Version beim nächsten Öffnen mit Internet.
-  Erhöhe dann in `sw.js` die Versionsnummer (`federschrift-v2` → `v3`).
+  Erhöhe dann in `sw.js` die Versionsnummer (z. B. `federschrift-v3` → `v4`).
 - Wichtig: Die Web-App immer über das Home-Bildschirm-Icon öffnen. Safari und das Icon haben getrennte Speicher.
