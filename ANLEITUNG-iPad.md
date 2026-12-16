@@ -15,6 +15,12 @@ dann können alle sie über Safari auf den Home-Bildschirm legen – mit eigenem
 2. Auf **Teilen** (Quadrat mit Pfeil) tippen → **„Zum Home-Bildschirm“** → **Hinzufügen**.
 3. Federschrift über das neue Icon starten – läuft wie eine normale App, auch ohne Internet.
 
+## Offline benutzen
+- **Einmal mit Internet öffnen** (am besten direkt nach dem Hinzufügen zum Home-Bildschirm). Dann erscheint „✓ Federschrift ist jetzt auch offline nutzbar“.
+- Danach läuft alles ohne Internet: Schreiben, Handschriften zeichnen, Papier wählen, PDF/Bild exportieren.
+- Unter **Einstellungen → Offline** steht, ob die App offline bereit ist.
+- Updates kommen automatisch, sobald das iPad wieder online ist („Neue Version ist da → Neu laden“).
+
 ## Gut zu wissen
 - Mit dem **Apple Pencil** lassen sich die Buchstaben besonders schön zeichnen.
 - Jeder hat seine eigenen Handschriften und Dokumente – alles bleibt nur auf dem eigenen Gerät.
