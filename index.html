@@ -217,6 +217,7 @@ select{width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);b
 .cp-hex{flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:600 16px ui-monospace,monospace;text-transform:uppercase}
 .cp-lab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:12px 0 7px}
 .cp-sw{display:flex;flex-wrap:wrap;gap:8px}.cp-sw .sw{width:32px;height:32px}
+.updbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:92;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:18px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-size:14px;font-weight:600;max-width:calc(100% - 24px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.write span{width:100%}}
 </style>
 </head>
@@ -1050,6 +1051,7 @@ function buildSettings(){
   const s=$('#settings');
   s.append(card('Darstellung',['theme']));
   s.append(card('Zeichnen',['penOnly']));
+  s.append(card('Offline',[el('p',{class:'offstate',style:'margin:0 0 8px;font-weight:600'},''),el('p',{class:'muted',style:'margin:0'},'Alle Handschriften und Dokumente liegen nur auf diesem Gerät. Tipp: Ab und zu über das Ordner-Symbol auf dem Startbildschirm „Sichern“ – zum Beispiel per AirDrop an dein anderes Gerät.')]));
   s.append(card('Handschrift-Mischung',['mix','noRepeat','umlaut','caseFb','missing',ctlFont()]));
   s.append(card('Export',['dpi','expFmt']));
   const bx=el('div',{class:'row',style:'margin-top:4px'});
@@ -1084,6 +1086,36 @@ function endOnb(){store.set('fs.onb',1);goHome();}
 $('#onbNext').onclick=()=>{if(OI<3){OI++;onbUpd();}else endOnb();};$('#onbBack').onclick=()=>{if(OI>0){OI--;onbUpd();}};$('#onbSkip').onclick=endOnb;
 {let sx=null;const sl=$('#slides');sl.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});sl.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(dx<-50&&OI<3){OI++;onbUpd();}else if(dx>50&&OI>0){OI--;onbUpd();}});}
 
+
+/* ================= Offline (Web-App) ================= */
+const OFF={state:'none'};
+function offlineText(){
+  if(BUILD!=='web')return 'Die Android-App funktioniert immer komplett offline.';
+  if(OFF.state==='ready')return '✓ Offline bereit – Federschrift funktioniert auch ohne Internet.';
+  if(OFF.state==='pending')return 'Wird gerade für Offline eingerichtet …';
+  if(OFF.state==='frame')return 'In dieser Vorschau nicht verfügbar. Öffne die Web-App über deinen Link und lege sie auf den Home-Bildschirm.';
+  return 'Offline geht nur über die installierte Web-App (Link → Teilen → „Zum Home-Bildschirm“).';
+}
+function updOfflineUI(){document.querySelectorAll('.offstate').forEach(e=>e.textContent=offlineText());}
+async function setupOffline(){
+  if(BUILD!=='web'){OFF.state='native';updOfflineUI();return;}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  const okProto=location.protocol==='https:'||location.hostname==='localhost';
+  if(window.top!==window){OFF.state='frame';updOfflineUI();return;}
+  if(!('serviceWorker' in navigator)||!okProto){updOfflineUI();return;}
+  try{
+    OFF.state=navigator.serviceWorker.controller?'ready':'pending';updOfflineUI();
+    const reg=await navigator.serviceWorker.register('sw.js');
+    navigator.serviceWorker.ready.then(()=>{OFF.state='ready';updOfflineUI();if(!store.get('fs.offlineOk',0)){store.set('fs.offlineOk',1);toast('✓ Federschrift ist jetzt auch offline nutzbar');}});
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='activated'&&OFF.hadCtrl)showUpdate();});});
+    OFF.hadCtrl=!!navigator.serviceWorker.controller;
+    setInterval(()=>{if(navigator.onLine)reg.update().catch(()=>{});},30*60*1000);
+  }catch(e){OFF.state='none';updOfflineUI();}
+}
+function showUpdate(){if(document.getElementById('updbar'))return;
+  const b=el('div',{id:'updbar',class:'updbar'},el('span',{},'Neue Version von Federschrift ist da.'),el('button',{class:'pill sm',onclick:()=>location.reload()},'Neu laden'));document.body.append(b);}
+window.addEventListener('offline',()=>toast('Offline – keine Sorge, alles funktioniert weiter'));
+window.addEventListener('online',()=>{if(BUILD==='web')toast('Wieder online');});
 /* ================= Start ================= */
 function applyTheme(){const dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';
   document.querySelector('meta[name=theme-color]').content=dark?'#0a1222':'#dceafc';try{if(window.AndroidBridge&&AndroidBridge.setDark)AndroidBridge.setDark(dark);}catch(e){}}
@@ -1101,7 +1133,7 @@ $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('#dlgNo').click(
 window.addEventListener('resize',()=>{if(SCREEN==='ed')sizePad();else schedule(200);});
 if(!store.get('fs.themeV2',0)){if(S.theme==='auto')S.theme='dark';store.set('fs.themeV2',1);saveS();}
 applyTheme();buildSheets();buildSettings();
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+setupOffline();
 if(store.get('fs.onb',0))goHome();else startOnb();
 Promise.all(FONTS.map(f=>document.fonts.load(`40px "${f.fam}"`,'Hallo äöü'))).catch(()=>{}).then(()=>{for(const k in fontMeta)delete fontMeta[k];syncAll();if(SCREEN==='home')renderHome();schedule(0);});
 </script>
